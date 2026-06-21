@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypercortex BCI — Session History</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Unified Header Navigation -->
+    <header class="app-header">
+        <div class="brand-wrapper">
+            <div class="brand-icon">🧠</div>
+            <h1 class="brand-title">Hypercortex BCI</h1>
+        </div>
+        <nav class="nav-links">
+            <a href="predictions.html" class="nav-item">Predictions</a>
+            <a href="calibration.html" class="nav-item">Calibration</a>
+            <a href="history.html" class="nav-item active">History</a>
+            <a href="account.html" class="nav-item">Account</a>
+        </nav>
+        <div class="header-status-group">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-glass); color: var(--text-main); cursor: pointer; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: var(--transition-smooth); margin-right: 5px;">
+                <span id="theme-toggle-icon">🌙</span>
+            </button>
+            <div class="user-menu">
+                <div class="user-avatar" id="avatar-char">U</div>
+                <span class="username-label" id="username-lbl">User</span>
+            </div>
+            <div id="streamer-status" class="status-badge disconnected" title="Streamer Client Connection Status" style="margin-right: 5px;">
+                <div class="status-dot"></div>
+                <span id="streamer-txt">No Streamer</span>
+            </div>
+            <div id="connection-status" class="status-badge disconnected" title="Websocket Server Status">
+                <div class="status-dot"></div>
+                <span id="status-txt">Offline</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()" style="padding: 8px 14px; border-radius: 10px; margin-left: 5px;">Log Out</button>
+        </div>
+    </header>
+
+    <!-- History Split View Layout -->
+    <div class="history-layout-split">
+        
+        <!-- LEFT COLUMN -->
+        <div class="panel-col" style="display: flex; flex-direction: column; gap: 20px; max-height: calc(100vh - 120px);">
+            <!-- Saved Sessions Card -->
+            <div class="glass-card" style="padding: 20px; display: flex; flex-direction: column; flex: 1; min-height: 0;">
+                <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Saved Sessions</h2>
+                <div class="sessions-list-scrollbox" id="sessions-list-box" style="flex: 1; overflow-y: auto;">
+                    <!-- Session items row loaded via API -->
+                    <div style="text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 0.95rem;">
+                        Loading session history...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Session Detailed Report -->
+        <div class="glass-card" style="padding: 25px; overflow-y: auto;">
+            
+            <!-- Empty state when no session is active/selected -->
+            <div class="report-empty-state" id="report-empty-lbl">
+                <div class="icon">📊</div>
+                <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">No Session Selected</h3>
+                <p>Select an inference session from the list on the left to inspect logs, timelines, and details.</p>
+            </div>
+
+            <!-- Detailed Session Report (Hidden by default) -->
+            <div class="session-report-details" id="report-details-container" style="display: none;">
+                
+                <div class="report-header-info">
+                    <div style="flex: 1; min-width: 0;">
+                        <h2 id="report-session-name" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Focus Experiment</h2>
+                        <span id="report-session-date" class="session-date">Recorded on June 21, 2026</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">
+                        <button class="btn btn-secondary" onclick="promptRenameSession()" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border-glass);">✏️ Rename</button>
+                        <button class="btn btn-danger" onclick="confirmDeleteSession()" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;">🗑️ Delete</button>
+                        <span id="report-session-id-lbl" style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">ID: #1</span>
+                    </div>
+                </div>
+
+                <!-- Stats Counters Grid -->
+                <div class="metrics-summary-grid">
+                    <div class="summary-metric-card">
+                        <div class="lbl">Duration</div>
+                        <div class="val" id="rep-stat-duration" style="color: var(--primary);">0:00</div>
+                    </div>
+                    <div class="summary-metric-card">
+                        <div class="lbl">Predictions</div>
+                        <div class="val" id="rep-stat-count">0</div>
+                    </div>
+                    <div class="summary-metric-card">
+                        <div class="lbl">Primary Emotion</div>
+                        <div class="val" id="rep-stat-emotion" style="color: var(--calm);">CALM</div>
+                    </div>
+                    <div class="summary-metric-card">
+                        <div class="lbl">Mean V &amp; A</div>
+                        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.75rem; font-weight: 600; color: var(--sad); text-transform: uppercase;">Valence</span>
+                                <span id="rep-stat-valence" style="font-family: var(--font-mono); font-size: 1.1rem; font-weight: 800;">0.50</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.75rem; font-weight: 600; color: var(--stressed); text-transform: uppercase;">Arousal</span>
+                                <span id="rep-stat-arousal" style="font-family: var(--font-mono); font-size: 1.1rem; font-weight: 800;">0.50</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Valence/Arousal Timeline Plot & Emotion Breakdowns -->
+                <div class="charts-row-report">
+                    <div style="display: flex; flex-direction: column;">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.5px;">Valence & Arousal Timeline</h3>
+                        <canvas id="timelineCanvas"></canvas>
+                        <div style="display: flex; gap: 20px; font-size: 0.8rem; margin-top: 10px; font-weight: 600; justify-content: center;">
+                            <span style="color: var(--sad);">&#9644; Valence</span>
+                            <span style="color: var(--stressed);">&#9644; Arousal</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.5px; align-self: flex-start;">Emotion Mix</h3>
+                        <canvas id="pieCanvas" width="220" height="220"></canvas>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.75rem; margin-top: 10px; width: 100%;">
+                            <span style="color: var(--happy); font-weight: 600;">■ HAPPY</span>
+                            <span style="color: var(--calm); font-weight: 600;">■ CALM</span>
+                            <span style="color: var(--stressed); font-weight: 600;">■ STRESSED</span>
+                            <span style="color: var(--sad); font-weight: 600;">■ SAD</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- System Notification Toast Container -->
+<div class="toast-container" id="toast-box"></div>
+
+<!-- Scripts -->
+<script src="js/app.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        checkAuthGuard();
+        loadHistoryList();
+    });
+</script>
+</body>
+</html>

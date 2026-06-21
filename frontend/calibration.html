@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypercortex BCI — Calibration</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Unified Header Navigation -->
+    <header class="app-header">
+        <div class="brand-wrapper">
+            <div class="brand-icon">🧠</div>
+            <h1 class="brand-title">Hypercortex BCI</h1>
+        </div>
+        <nav class="nav-links">
+            <a href="predictions.html" class="nav-item">Predictions</a>
+            <a href="calibration.html" class="nav-item active">Calibration</a>
+            <a href="history.html" class="nav-item">History</a>
+            <a href="account.html" class="nav-item">Account</a>
+        </nav>
+        <div class="header-status-group">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-glass); color: var(--text-main); cursor: pointer; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: var(--transition-smooth); margin-right: 5px;">
+                <span id="theme-toggle-icon">🌙</span>
+            </button>
+            <div class="user-menu">
+                <div class="user-avatar" id="avatar-char">U</div>
+                <span class="username-label" id="username-lbl">User</span>
+            </div>
+            <div id="streamer-status" class="status-badge disconnected" title="Streamer Client Connection Status" style="margin-right: 5px;">
+                <div class="status-dot"></div>
+                <span id="streamer-txt">No Streamer</span>
+            </div>
+            <div id="connection-status" class="status-badge disconnected" title="Websocket Server Status">
+                <div class="status-dot"></div>
+                <span id="status-txt">Offline</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()" style="padding: 8px 14px; border-radius: 10px; margin-left: 5px;">Log Out</button>
+        </div>
+    </header>
+
+    <!-- Calibration Guided Layout -->
+    <div class="calib-body-view">
+        <div class="glass-card calibration-card-large" id="calibration-card">
+            
+            <!-- Setup & Idle state (before calibration starts) -->
+            <div id="calib-setup-state">
+                <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 15px;">Hardware Calibration</h2>
+                <p style="color: var(--text-muted); font-size: 1rem; max-width: 520px; margin: 0 auto 30px auto; line-height: 1.6;">
+                    Calibration scales the DeepGAT neural network model to fit your personalized brainwave signature. 
+                    We will record 20 seconds of data for each of the four emotional quadrant baselines:
+                </p>
+                
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; text-align: center; margin-bottom: 40px;">
+                    <div style="padding: 15px; border-radius: 12px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.01);">
+                        <div style="font-size: 1.25rem; margin-bottom: 5px;">🧘</div>
+                        <div style="font-weight: 700; color: var(--calm);">CALM</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">20s baseline</div>
+                    </div>
+                    <div style="padding: 15px; border-radius: 12px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.01);">
+                        <div style="font-size: 1.25rem; margin-bottom: 5px;">✨</div>
+                        <div style="font-weight: 700; color: var(--happy);">HAPPY</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">20s recall</div>
+                    </div>
+                    <div style="padding: 15px; border-radius: 12px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.01);">
+                        <div style="font-size: 1.25rem; margin-bottom: 5px;">🌧️</div>
+                        <div style="font-weight: 700; color: var(--sad);">SAD</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">20s recall</div>
+                    </div>
+                    <div style="padding: 15px; border-radius: 12px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.01);">
+                        <div style="font-size: 1.25rem; margin-bottom: 5px;">⚡</div>
+                        <div style="font-weight: 700; color: var(--stressed);">STRESSED</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">20s recall</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button class="btn btn-secondary" onclick="resetUserCalibration()" id="btn-reset-calib" style="padding: 14px 28px;">
+                        ↺ Reset Scaler
+                    </button>
+                    <button class="btn btn-primary" onclick="startCalibration()" id="btn-start-calib" style="padding: 14px 35px;" disabled>
+                        Start Calibration
+                    </button>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.85rem; color: var(--text-dark); font-weight: 600;" id="calib-setup-hint">
+                    Connect streaming device to enable calibration.
+                </div>
+            </div>
+
+            <!-- Active Calibration State (hidden on load) -->
+            <div id="calib-active-state" style="display: none;">
+                <div class="calibration-step-count" id="calib-step-lbl">Step 1 of 4</div>
+                
+                <div class="calibration-phase-title" id="calib-phase-lbl">CALM</div>
+                
+                <div class="calibration-instruction" id="calib-instruction-lbl">
+                    Sit quietly, relax, and breathe normally.
+                </div>
+
+                <div class="calibration-timer-ring-container">
+                    <svg width="160" height="160">
+                        <circle class="calibration-timer-ring-bg" cx="80" cy="80" r="70"></circle>
+                        <circle id="timer-ring-fill" class="calibration-timer-ring-progress" cx="80" cy="80" r="70"></circle>
+                    </svg>
+                    <div class="calibration-timer-number" id="calib-countdown-val">20</div>
+                </div>
+
+                <div class="calibration-visual-hint">
+                    Keep your headset on and remain completely still.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- System Notification Toast Container -->
+<div class="toast-container" id="toast-box"></div>
+
+<!-- Scripts -->
+<script src="js/app.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        checkAuthGuard();
+        connectSocket();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypercortex BCI — Live Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Unified Header Navigation -->
+    <header class="app-header">
+        <div class="brand-wrapper">
+            <div class="brand-icon">🧠</div>
+            <h1 class="brand-title">Hypercortex BCI</h1>
+        </div>
+        <nav class="nav-links">
+            <a href="predictions.html" class="nav-item active">Predictions</a>
+            <a href="calibration.html" class="nav-item">Calibration</a>
+            <a href="history.html" class="nav-item">History</a>
+            <a href="account.html" class="nav-item">Account</a>
+        </nav>
+        <div class="header-status-group">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-glass); color: var(--text-main); cursor: pointer; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: var(--transition-smooth); margin-right: 5px;">
+                <span id="theme-toggle-icon">🌙</span>
+            </button>
+            <div class="user-menu">
+                <div class="user-avatar" id="avatar-char">U</div>
+                <span class="username-label" id="username-lbl">User</span>
+            </div>
+            <div id="streamer-status" class="status-badge disconnected" title="Streamer Client Connection Status" style="margin-right: 5px;">
+                <div class="status-dot"></div>
+                <span id="streamer-txt">No Streamer</span>
+            </div>
+            <div id="connection-status" class="status-badge disconnected" title="Websocket Server Status">
+                <div class="status-dot"></div>
+                <span id="status-txt">Offline</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()" style="padding: 8px 14px; border-radius: 10px; margin-left: 5px;">Log Out</button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Grid Layout -->
+    <div class="dashboard-grid">
+        
+        <!-- LEFT COLUMN: Session Details & Emotion State -->
+        <div class="panel-col">
+            
+            <!-- Session Controls Card -->
+            <div class="glass-card">
+                <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Session Manager</h2>
+                <div class="session-controls-group">
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label for="session-name">Session Name</label>
+                        <input type="text" id="session-name" class="form-input" placeholder="e.g. Focus Experiment, Relaxation" value="EEG Live Session">
+                    </div>
+                    
+                    <div class="live-indicator" id="live-indicator-lbl">Status: Disconnected</div>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 5px;">
+                        <button id="btn-stream-toggle" class="btn btn-success" style="flex: 1;" onclick="toggleStreaming()" disabled>
+                            Start Stream
+                        </button>
+                        <button id="btn-stream-stop" class="btn btn-danger" style="flex: 1;" onclick="stopStreaming()" disabled>
+                            Stop
+                        </button>
+                    </div>
+                </div>
+                
+                <table class="info-table" style="margin-top: 20px;">
+                    <tr>
+                        <td class="lbl">Active Model</td>
+                        <td class="val" style="color: var(--primary);">OptimizedDeepGAT</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Active Scaler</td>
+                        <td class="val" id="scaler-status-val">Not Found</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Sample Rate</td>
+                        <td class="val">125 Hz</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Emotion Circumplex Wheel Card -->
+            <div class="glass-card wheel-card-container">
+                <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); text-align: center;">Emotion Space</h2>
+                <div class="wheel-container">
+                    <canvas id="wheelCanvas" width="360" height="360"></canvas>
+                </div>
+                
+                <div class="emotion-card-display" id="emotion-label-display">
+                    Awaiting Signal
+                </div>
+                
+                <div class="progress-bar-group">
+                    <div class="progress-bar-row">
+                        <span class="lbl">Valence</span>
+                        <div class="bar-track">
+                            <div id="valence-fill" class="bar-fill" style="width: 50%; background-color: var(--sad);"></div>
+                        </div>
+                        <span class="val" id="valence-val">0.50</span>
+                    </div>
+                    <div class="progress-bar-row">
+                        <span class="lbl">Arousal</span>
+                        <div class="bar-track">
+                            <div id="arousal-fill" class="bar-fill" style="width: 50%; background-color: var(--calm);"></div>
+                        </div>
+                        <span class="val" id="arousal-val">0.50</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Scrolling Oscilloscope -->
+        <div class="panel-col">
+            <div class="glass-card oscilloscope-panel" style="height: 100%;">
+                <div class="panel-header-toolbar">
+                    <div class="panel-title">
+                        <span>📊</span> Real-Time EEG Waveforms (Filtered 4–45 Hz)
+                    </div>
+                    <div class="toolbar-controls">
+                        <div class="timebase-pill-selector">
+                            <button class="selector-pill" id="tb-5" onclick="setTimebase(5)">5 s</button>
+                            <button class="selector-pill active" id="tb-10" onclick="setTimebase(10)">10 s</button>
+                            <button class="selector-pill" id="tb-30" onclick="setTimebase(30)">30 s</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- High-performance Canvas -->
+                <canvas id="oscCanvas"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- System Notification Toast Container -->
+<div class="toast-container" id="toast-box"></div>
+
+<!-- Scripts -->
+<script src="js/oscilloscope.js"></script>
+<script src="js/wheel.js"></script>
+<script src="js/app.js"></script>
+<script>
+    // Verify user is logged in
+    document.addEventListener("DOMContentLoaded", () => {
+        checkAuthGuard();
+        initDashboard();
+    });
+
+    function initDashboard() {
+        // Init UI components
+        initWheelRenderer("wheelCanvas");
+        initOscilloscope("oscCanvas");
+        
+        // Open WebSocket Stream
+        connectSocket();
+    }
+</script>
+</body>
+</html>

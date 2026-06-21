@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypercortex BCI — Account Management</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Unified Header Navigation -->
+    <header class="app-header">
+        <div class="brand-wrapper">
+            <div class="brand-icon">🧠</div>
+            <h1 class="brand-title">Hypercortex BCI</h1>
+        </div>
+        <nav class="nav-links">
+            <a href="predictions.html" class="nav-item">Predictions</a>
+            <a href="calibration.html" class="nav-item">Calibration</a>
+            <a href="history.html" class="nav-item">History</a>
+            <a href="account.html" class="nav-item active">Account</a>
+        </nav>
+        <div class="header-status-group">
+            <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-glass); color: var(--text-main); cursor: pointer; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: var(--transition-smooth); margin-right: 5px;">
+                <span id="theme-toggle-icon">🌙</span>
+            </button>
+            <div class="user-menu">
+                <div class="user-avatar" id="avatar-char">U</div>
+                <span class="username-label" id="username-lbl">User</span>
+            </div>
+            <div id="streamer-status" class="status-badge disconnected" title="Streamer Client Connection Status" style="margin-right: 5px;">
+                <div class="status-dot"></div>
+                <span id="streamer-txt">No Streamer</span>
+            </div>
+            <div id="connection-status" class="status-badge disconnected" title="Websocket Server Status">
+                <div class="status-dot"></div>
+                <span id="status-txt">Offline</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()" style="padding: 8px 14px; border-radius: 10px; margin-left: 5px;">Log Out</button>
+        </div>
+    </header>
+
+    <!-- Account Management Main Layout -->
+    <div style="max-width: 650px; margin: 40px auto 0 auto; display: flex; flex-direction: column; gap: 30px;">
+        
+        <!-- Profile Settings Card -->
+        <div class="glass-card" style="padding: 30px;">
+            <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 25px; background: linear-gradient(90deg, #ffffff, var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">👤 Profile Information</h2>
+            
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <!-- Current Profile Info -->
+                <div style="display: flex; align-items: center; gap: 20px; padding: 15px; border-radius: 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass);">
+                    <div style="width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; color: #ffffff;" id="profile-avatar-char">U</div>
+                    <div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Username</div>
+                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);" id="profile-username-val">Loading...</div>
+                    </div>
+                </div>
+
+                <!-- Update Username Form -->
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                    <h3 style="font-size: 1.0rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Update Username</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="new-username-input" class="form-input" placeholder="Enter new username" style="margin-bottom: 0; flex: 1;">
+                        <button class="btn btn-primary" onclick="handleUpdateUsername()" style="padding: 0 20px; font-weight: 600;">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security / Password Card -->
+        <div class="glass-card" style="padding: 30px;">
+            <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 25px; background: linear-gradient(90deg, #ffffff, var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🔒 Change Password</h2>
+            
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new-password">New Password</label>
+                    <input type="password" id="new-password" class="form-input" placeholder="At least 4 characters">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input type="password" id="confirm-password" class="form-input" placeholder="Repeat new password">
+                </div>
+                <button class="btn btn-primary" onclick="handleUpdatePassword()" style="margin-top: 10px; font-weight: 600; width: 100%; padding: 12px;">Update Password</button>
+            </div>
+        </div>
+
+        <!-- Danger Zone Card -->
+        <div class="glass-card" style="padding: 30px; border-color: rgba(239, 68, 68, 0.25); background: rgba(15, 23, 42, 0.6);">
+            <h2 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 12px; color: var(--danger);">⚠️ Danger Zone</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5;">
+                Permanently delete your account. This action cannot be undone and will delete your credentials, all custom calibration files, and all session history.
+            </p>
+            <button class="btn btn-danger" onclick="confirmDeleteAccount()" style="font-weight: 600; width: 100%; padding: 12px;">Delete Account</button>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- System Notification Toast Container -->
+<div class="toast-container" id="toast-box"></div>
+
+<!-- Scripts -->
+<script src="js/app.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        checkAuthGuard();
+        
+        // Populate profile details
+        if (currentUser) {
+            document.getElementById("profile-username-val").textContent = currentUser.username;
+            document.getElementById("profile-avatar-char").textContent = currentUser.username.charAt(0).toUpperCase();
+        }
+    });
+
+    async function handleUpdateUsername() {
+        if (!currentUser || !currentUser.id) return;
+        const newUsername = document.getElementById("new-username-input").value.trim();
+        
+        if (!newUsername) {
+            showToast("Username cannot be empty.", "error");
+            return;
+        }
+        if (newUsername.length < 3) {
+            showToast("Username must be at least 3 characters long.", "error");
+            return;
+        }
+        if (newUsername === currentUser.username) {
+            showToast("New username must be different from current username.", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/user/update", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: currentUser.id, new_username: newUsername })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast("Username updated successfully.", "success");
+                
+                // Update local storage credentials
+                currentUser.username = newUsername;
+                localStorage.setItem("currentUser", JSON.stringify(currentUser));
+                
+                // Refresh UI labels
+                document.getElementById("profile-username-val").textContent = newUsername;
+                document.getElementById("profile-avatar-char").textContent = newUsername.charAt(0).toUpperCase();
+                document.getElementById("username-lbl").textContent = newUsername;
+                document.getElementById("avatar-char").textContent = newUsername.charAt(0).toUpperCase();
+                document.getElementById("new-username-input").value = "";
+            } else {
+                showToast(data.error || "Failed to update username.", "error");
+            }
+        } catch (err) {
+            showToast("Server communication error.", "error");
+        }
+    }
+
+    async function handleUpdatePassword() {
+        if (!currentUser || !currentUser.id) return;
+        const newPassword = document.getElementById("new-password").value;
+        const confirmPassword = document.getElementById("confirm-password").value;
+
+        if (!newPassword) {
+            showToast("Password cannot be empty.", "error");
+            return;
+        }
+        if (newPassword.length < 4) {
+            showToast("Password must be at least 4 characters long.", "error");
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            showToast("Passwords do not match.", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/user/update", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: currentUser.id, new_password: newPassword })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast("Password updated successfully.", "success");
+                document.getElementById("new-password").value = "";
+                document.getElementById("confirm-password").value = "";
+            } else {
+                showToast(data.error || "Failed to update password.", "error");
+            }
+        } catch (err) {
+            showToast("Server communication error.", "error");
+        }
+    }
+</script>
+</body>
+</html>
